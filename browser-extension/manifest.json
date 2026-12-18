@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "課務日曆 OnO 匯入器",
+  "version": "1.7.0",
+  "description": "將酷課 OnO 作業和 tSchoolKit 週課表傳到本機課務日曆。",
+  "permissions": ["scripting"],
+  "host_permissions": [
+    "https://ono.tp.edu.tw/*",
+    "https://tschoolkit.web.app/*",
+    "http://localhost:4173/*",
+    "https://crazy-dino1220.github.io/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://ono.tp.edu.tw/*"],
+      "js": ["ono-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://tschoolkit.web.app/*"],
+      "js": ["tschoolkit-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["http://localhost:4173/*", "https://crazy-dino1220.github.io/*"],
+      "js": ["app-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
