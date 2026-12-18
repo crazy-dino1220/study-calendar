@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f5f2" />
+    <title>課務日曆｜Study Flow</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="課務日曆首頁">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>課務日曆</span>
+        </a>
+        <div class="topbar-meta">
+          <button class="button button-secondary" id="openScheduleImportButton" type="button">匯入課表</button>
+          <span class="local-only"><span class="status-dot"></span>匯入留在本機，確認後才寫入日曆</span>
+          <button class="button button-quiet" id="signOutButton" type="button" hidden>中斷 Google 連線</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div>
+            <p class="eyebrow">CLASSROOM · ONO · CALENDAR</p>
+            <h1>把課務整理成<br /><span>可以照著做的計畫。</span></h1>
+            <p class="intro-copy">同步課程與期限，安排讀書時段，再確認後加入 Google 日曆。</p>
+          </div>
+          <div class="week-card">
+            <span class="week-card-label">本週日期</span>
+            <strong id="weekRange">—</strong>
+            <span class="week-card-note">台北時間</span>
+          </div>
+        </section>
+
+        <section class="schedule-import-panel panel" id="scheduleImportPanel" hidden aria-labelledby="scheduleImportTitle">
+          <div class="schedule-import-heading">
+            <div>
+              <p class="eyebrow">TSCHOOLKIT · FUTURE IMPORT · 1.7.0</p>
+              <h2 id="scheduleImportTitle">匯入未來課表</h2>
+              <p class="schedule-import-copy">課務日曆會在 tSchoolKit 自動逐週讀取今天起的課程，不用手動切換週次。匯入前會先顯示完整預覽。</p>
+            </div>
+            <button class="text-button" id="closeScheduleImportButton" type="button" aria-label="關閉課表匯入">關閉</button>
+          </div>
+          <div class="schedule-import-actions">
+            <label for="scheduleUntilInput">讀取到</label>
+            <input class="field-control" id="scheduleUntilInput" type="date" />
+            <button class="button button-primary" id="readScheduleButton" type="button">讀取未來課程</button>
+            <span class="connection-status" id="scheduleStatus">尚未讀取</span>
+          </div>
+          <p class="schedule-import-help">預設讀取未來六個月，可調整截止日期。讀取期間請保持 tSchoolKit 分頁開啟。</p>
+          <div id="schedulePreview" hidden>
+            <p class="schedule-week-label" id="scheduleWeekLabel"></p>
+            <div class="schedule-entry-list" id="scheduleEntryList" aria-live="polite"></div>
+            <div class="schedule-calendar-actions">
+              <label for="scheduleCalendarSelect">加入 Google 日曆</label>
+              <select class="field-control" id="scheduleCalendarSelect" disabled>
+                <option value="primary">連接 Google 後載入</option>
+              </select>
+              <button class="button button-dark" id="addScheduleButton" type="button" disabled>全部加入 Google 日曆</button>
+            </div>
+            <p class="schedule-import-help" id="scheduleCalendarNote">先連接 Google，再確認課程與時間後新增。</p>
+          </div>
+        </section>
+
+        <section class="connect-grid" aria-label="連接課務來源">
+          <article class="connection-card google-card">
+            <div class="connection-heading">
+              <div class="service-icon google-icon" aria-hidden="true">G</div>
+              <div>
+                <h2>Google Classroom</h2>
+                <p>讀取課程與已發布作業</p>
+              </div>
+              <span class="connection-status" id="googleStatus">尚未連線</span>
+            </div>
+            <div class="connection-actions">
+              <button class="button button-primary" id="googleConnectButton" type="button">連接 Google</button>
+              <button class="button button-secondary" id="refreshClassroomButton" type="button" disabled>重新同步</button>
+            </div>
+            <details class="setup-details">
+              <summary>首次使用需要 Google Client ID</summary>
+              <div class="setup-content">
+                <label for="clientIdInput">OAuth 2.0 用戶端 ID</label>
+                <div class="client-id-row">
+                  <input id="clientIdInput" type="text" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com" />
+                  <button class="button button-small" id="saveClientIdButton" type="button">儲存</button>
+                </div>
+                <p>請在自己的 Google Cloud 專案啟用 Classroom API 與 Calendar API，建立網頁應用程式 OAuth 用戶端，授權來源填入 <code>http://localhost:4173</code>。詳細步驟在 README。</p>
+              </div>
+            </details>
+          </article>
+
+          <article class="connection-card ono-card">
+            <div class="connection-heading">
+              <div class="service-icon ono-icon" aria-hidden="true">O</div>
+              <div>
+                <h2>酷課 OnO</h2>
+                <p>使用官方登入，再匯入課務頁</p>
+              </div>
+              <span class="connection-status" id="onoStatus">等待匯入</span>
+            </div>
+            <div class="connection-actions">
+              <a class="button button-secondary" href="https://ono.tp.edu.tw/" target="_blank" rel="noopener noreferrer">開啟 OnO 登入</a>
+              <button class="button button-primary" id="importOnoButton" type="button">從 OnO 匯入</button>
+            </div>
+            <p class="card-footnote">OnO 作業分課程匯入。每次在同一個 Chrome／Edge 打開一門課的作業頁再匯入，課務會累加。</p>
+          </article>
+        </section>
+
+        <section class="summary-strip" aria-label="課務摘要">
+          <div class="summary-item"><span class="summary-value" id="taskCount">0</span><span class="summary-label">項課務</span></div>
+          <div class="summary-divider"></div>
+          <div class="summary-item"><span class="summary-value" id="upcomingCount">0</span><span class="summary-label">項有期限</span></div>
+          <div class="summary-divider"></div>
+          <div class="summary-item"><span class="summary-value" id="selectedCount">0</span><span class="summary-label">項已選取</span></div>
+          <div class="summary-hint" id="syncHint">連接來源後，課務會出現在這裡。</div>
+        </section>
+
+        <section class="workspace-grid">
+          <div class="task-panel panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">YOUR COURSEWORK</p>
+                <h2>待辦清單</h2>
+              </div>
+              <div class="list-actions">
+                <button class="text-button" id="selectAllButton" type="button" hidden>全選</button>
+                <button class="text-button" id="clearTasksButton" type="button" hidden>清除匯入</button>
+              </div>
+            </div>
+            <div class="task-list" id="taskList" aria-live="polite">
+              <div class="empty-state" id="emptyState">
+                <div class="empty-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+                <h3>連接課務來源開始整理</h3>
+                <p>Classroom 作業會自動讀取。OnO 請逐門課打開作業頁匯入，已匯入的其他課程會保留。</p>
+              </div>
+            </div>
+          </div>
+
+          <aside class="planner-panel panel">
+            <div class="panel-heading planner-heading">
+              <div>
+                <p class="eyebrow">STUDY PLAN</p>
+                <h2>排讀書時段</h2>
+              </div>
+              <span class="planner-spark" aria-hidden="true">✳</span>
+            </div>
+            <p class="planner-copy">選取要安排的項目，系統會在期限前安排一段準備時間，並建立期限提醒。</p>
+
+            <div class="planner-fields">
+              <label class="field-label" for="studyTimeInput">平常開始時間</label>
+              <input class="field-control" id="studyTimeInput" type="time" value="19:30" />
+
+              <div class="field-pair">
+                <div>
+                  <label class="field-label" for="sessionLengthInput">讀書時間</label>
+                  <select class="field-control" id="sessionLengthInput">
+                    <option value="30">30 分鐘</option>
+                    <option value="45" selected>45 分鐘</option>
+                    <option value="60">60 分鐘</option>
+                    <option value="90">90 分鐘</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="daysAheadInput">提前幾天</label>
+                  <select class="field-control" id="daysAheadInput">
+                    <option value="1">1 天</option>
+                    <option value="2" selected>2 天</option>
+                    <option value="3">3 天</option>
+                    <option value="5">5 天</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-pair">
+                <div>
+                  <label class="field-label" for="reminderInput">日曆提醒</label>
+                  <select class="field-control" id="reminderInput">
+                    <option value="10">提前 10 分鐘</option>
+                    <option value="30" selected>提前 30 分鐘</option>
+                    <option value="60">提前 1 小時</option>
+                    <option value="1440">提前 1 天</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="calendarSelect">加入日曆</label>
+                  <select class="field-control" id="calendarSelect" disabled>
+                    <option value="primary">連接 Google 後載入</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <label class="check-option"><input id="makeStudyEvents" type="checkbox" checked /><span><strong>建立讀書時段</strong><small>在期限前安排準備時間</small></span></label>
+            <label class="check-option"><input id="makeDeadlineEvents" type="checkbox" checked /><span><strong>建立期限提醒</strong><small>在截止日加入日曆提醒</small></span></label>
+
+            <button class="button button-dark create-events-button" id="createEventsButton" type="button" disabled>
+              <span>新增選取項目到 Google 日曆</span><span aria-hidden="true">↗</span>
+            </button>
+            <p class="calendar-note" id="calendarNote">先連接 Google，再確認預覽後建立日曆事件。</p>
+          </aside>
+        </section>
+
+        <footer class="page-footer">
+          <span>匯入課務保留在目前分頁，選取後才直接寫入 Google 日曆。</span>
+          <a href="/README.md" target="_blank" rel="noopener noreferrer">設定與使用說明</a>
+        </footer>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
